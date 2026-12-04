@@ -6,7 +6,7 @@
 /*   By: manferre <manferre@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/04 15:20:06 by manferre          #+#    #+#             */
-/*   Updated: 2026/12/04 18:40:42 by manferre         ###   ########.fr       */
+/*   Updated: 2026/12/04 18:51:59 by manferre         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -14,24 +14,29 @@
 
 static int	is_int(char	*str)
 {
-	int	i;
-	int	len;
+	int		start;
+	int		len;
+	int		i;
+	char	*limit;
 
-	len = strlen(str);
-	i = 0;
-	if (len == 0)
+	start = 0;
+	limit = "2147483647";
+	if (str[0] == '-')
+	{
+		start = 1;
+		limit = "2147483648";
+	}
+	len = strlen(str + start);
+	if (len == 0 || len > 10 || (str[start] == '0' && len > 1))
 		return (0);
-	if (str[0] == '0' && len > 1)
-		return (0);
+	i = start;
 	while (str[i])
 	{
-		if (!(str[i] >= '0' && str[i] <= '9'))
+		if (str[i] < '0' || str[i] > '9')
 			return (0);
 		i++;
 	}
-	if (len == 10 && strcmp(str, "2147483647") > 0)
-		return (0);
-	if (len > 10)
+	if (len == 10 && strcmp(str + start, limit) > 0)
 		return (0);
 	return (1);
 }
