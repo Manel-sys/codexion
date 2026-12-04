@@ -6,7 +6,7 @@
 /*   By: manferre <manferre@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/03 17:57:38 by manferre          #+#    #+#             */
-/*   Updated: 2026/12/03 20:16:44 by manferre         ###   ########.fr       */
+/*   Updated: 2026/12/04 18:42:18 by manferre         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -19,6 +19,12 @@
 # include <stdlib.h>
 # include <pthread.h>
 # include <sys/time.h>
+# include <limits.h>
+
+# define ERROR_MSG1 "Error: time_to_burnout must be a positive integer.\n"
+# define ERROR_MSG2 "Error: time_to_compile must be a positive integer.\n"
+# define ERROR_MSG3 "Error: time_to_debug must be a positive integer.\n"
+# define ERROR_MSG4 "Error: time_to_refactor must be a positive integer.\n"
 
 typedef enum e_scheduler
 {
@@ -84,12 +90,15 @@ typedef struct s_sim
 	pthread_t		monitor;
 	pthread_mutex_t	start_mutex;
 	pthread_cond_t	start_cond;
-	int				star_flag;
+	int				start_flag;
 	pthread_mutex_t	stop_mutex;
 	int				stop_flag;
 	pthread_mutex_t	tickets_mutex;
 	unsigned long	cnt_next_ticket;
 	pthread_mutex_t	log_mutex;
 }	t_sim;
+
+void	ft_usage_error(const char *msg);
+int		parse(int argc, char **argv, t_parameters *params);
 
 #endif
