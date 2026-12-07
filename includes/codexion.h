@@ -6,7 +6,7 @@
 /*   By: manferre <manferre@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/03 17:57:38 by manferre          #+#    #+#             */
-/*   Updated: 2026/12/04 18:42:18 by manferre         ###   ########.fr       */
+/*   Updated: 2026/12/07 12:12:26 by manferre         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,11 +20,6 @@
 # include <pthread.h>
 # include <sys/time.h>
 # include <limits.h>
-
-# define ERROR_MSG1 "Error: time_to_burnout must be a positive integer.\n"
-# define ERROR_MSG2 "Error: time_to_compile must be a positive integer.\n"
-# define ERROR_MSG3 "Error: time_to_debug must be a positive integer.\n"
-# define ERROR_MSG4 "Error: time_to_refactor must be a positive integer.\n"
 
 typedef enum e_scheduler
 {
@@ -98,7 +93,24 @@ typedef struct s_sim
 	pthread_mutex_t	log_mutex;
 }	t_sim;
 
-void	ft_usage_error(const char *msg);
-int		parse(int argc, char **argv, t_parameters *params);
+// errors.c
+void		ft_usage_error(const char *msg);
+// parse.c
+int			parse(int argc, char **argv, t_parameters *params);
+// time_utils.c
+long		get_curr_time(void);
+int			is_sim_stopped(t_sim *sim);
+long		get_elapsed_time(t_sim *sim);
+int			sim_sleep(t_sim *sim, long duration);
+void		set_stop(t_sim *sim);
+// heap_1.c
+void		sift_up(t_pqueue *heap, int i);
+void		sift_down(t_pqueue *heap, int i);
+int			heap_push(t_pqueue *heap, t_request *req);
+// heap_2.c
+int			heap_init(t_pqueue *heap, int capacity, t_scheduler scheduler);
+void		heap_free(t_pqueue *heap);
+t_request	*heap_peek(t_pqueue *heap);
+int			heap_pop(t_pqueue *heap);
 
 #endif

@@ -6,7 +6,7 @@
 /*   By: manferre <manferre@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/04 15:20:06 by manferre          #+#    #+#             */
-/*   Updated: 2026/12/04 18:51:59 by manferre         ###   ########.fr       */
+/*   Updated: 2026/12/07 09:46:54 by manferre         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -62,17 +62,26 @@ static int	parse_coders(char **argv, t_parameters *params)
 
 static int	parse_times(char **argv, t_parameters *params)
 {
+	char	*msg_1;
+	char	*msg_2;
+	char	*msg_3;
+	char	*msg_4;
+
+	msg_1 = "Error: time_to_burnout must be a positive integer.\n";
+	msg_2 = "Error: time_to_compile must be a positive integer.\n";
+	msg_3 = "Error: time_to_debug must be a positive integer.\n";
+	msg_4 = "Error: time_to_refactor must be a positive integer.\n";
 	if (!(is_int(argv[2])) || atoi(argv[2]) <= 0)
-		return (fprintf(stderr, ERROR_MSG1), 1);
+		return (fprintf(stderr, "%s", msg_1), 1);
 	params->time_to_burnout = atoi(argv[2]);
 	if (!(is_int(argv[3])) || atoi(argv[3]) <= 0)
-		return (fprintf(stderr, ERROR_MSG2), 2);
+		return (fprintf(stderr, "%s", msg_2), 2);
 	params->time_to_compile = atoi(argv[3]);
 	if (!(is_int(argv[4])) || atoi(argv[4]) <= 0)
-		return (fprintf(stderr, ERROR_MSG3), 3);
+		return (fprintf(stderr, "%s", msg_3), 3);
 	params->time_to_debug = atoi(argv[4]);
 	if (!(is_int(argv[5])) || atoi(argv[5]) <= 0)
-		return (fprintf(stderr, ERROR_MSG4), 4);
+		return (fprintf(stderr, "%s", msg_4), 4);
 	params->time_to_refactor = atoi(argv[5]);
 	return (0);
 }
