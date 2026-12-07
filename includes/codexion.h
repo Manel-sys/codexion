@@ -6,7 +6,7 @@
 /*   By: manferre <manferre@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/03 17:57:38 by manferre          #+#    #+#             */
-/*   Updated: 2026/12/07 16:38:28 by manferre         ###   ########.fr       */
+/*   Updated: 2026/12/07 17:41:52 by manferre         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -94,30 +94,38 @@ typedef struct s_sim
 }	t_sim;
 
 // errors.c
-void		ft_usage_error(const char *msg);
+void			ft_usage_error(const char *msg);
 // parse.c
-int			parse(int argc, char **argv, t_parameters *params);
+int				parse(int argc, char **argv, t_parameters *params);
 // time_utils.c
-long		get_curr_time(void);
-int			is_sim_stopped(t_sim *sim);
-long		get_elapsed_time(t_sim *sim);
-int			sim_sleep(t_sim *sim, long duration);
-void		set_stop(t_sim *sim);
+long			get_curr_time(void);
+int				is_sim_stopped(t_sim *sim);
+long			get_elapsed_time(t_sim *sim);
+int				sim_sleep(t_sim *sim, long duration);
+void			set_stop(t_sim *sim);
 // heap_1.c
-void		sift_up(t_pqueue *heap, int i);
-void		sift_down(t_pqueue *heap, int i);
-int			heap_push(t_pqueue *heap, t_request *req);
+void			sift_up(t_pqueue *heap, int i);
+void			sift_down(t_pqueue *heap, int i);
+int				heap_push(t_pqueue *heap, t_request *req);
 // heap_2.c
-int			heap_init(t_pqueue *heap, int capacity, t_scheduler scheduler);
-void		heap_free(t_pqueue *heap);
-t_request	*heap_peek(t_pqueue *heap);
-int			heap_pop(t_pqueue *heap);
+int				heap_init(t_pqueue *heap, int capacity, t_scheduler scheduler);
+void			heap_free(t_pqueue *heap);
+t_request		*heap_peek(t_pqueue *heap);
+int				heap_pop(t_pqueue *heap);
 // cleanup.c
-void		free_dongles(t_sim *sim, int nb_heaps, int nb_mutexes);
-void		free_coders(t_sim *sim, int nb_mutexes, int nb_conds);
-void		destroy_mutexes(t_sim *sim, int err);
-void		clean_shared_resources(t_sim *sim);
+void			free_dongles(t_sim *sim, int nb_heaps, int nb_mutexes);
+void			free_coders(t_sim *sim, int nb_mutexes, int nb_conds);
+void			destroy_mutexes(t_sim *sim, int err);
+void			clean_shared_resources(t_sim *sim);
 // init.c
-int			init_sim(t_sim *sim, t_parameters *params);
+int				init_sim(t_sim *sim, t_parameters *params);
+// log.c
+void			log_state(t_coder *coder, const char *msg);
+void			log_burnout(t_sim *sim, t_coder *coder);
+// sync.c
+void			wait_for_start(t_sim *sim);
+void			begin_sim(t_sim *sim);
+unsigned long	take_ticket(t_sim *sim);
+void			notify_coder(t_coder *coder);
 
 #endif
