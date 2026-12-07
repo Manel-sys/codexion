@@ -6,7 +6,7 @@
 /*   By: manferre <manferre@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/07 12:20:15 by manferre          #+#    #+#             */
-/*   Updated: 2026/12/07 13:48:38 by manferre         ###   ########.fr       */
+/*   Updated: 2026/12/07 16:36:49 by manferre         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -50,32 +50,62 @@ static int	init_coders(t_sim *sim, t_parameters *params)
 
 	i = 0;
 	while (i < params->nbr_coders)
-	{	
+	{
 		sim->coders[i].id = i + 1;
 		init_coders_dongles(sim, i, params->nbr_coders);
 		sim->coders[i].sim = sim;
 		sim->coders[i].cnt_compiles = 0;
 		sim->coders[i].last_compile = 0;
+		sim->coders[i].should_recheck = 0;
 		if (pthread_mutex_init(&sim->coders[i].mutex, NULL))
 			return (free_coders(sim, i, i), 1);
 		if (pthread_cond_init(&sim->coders[i].cond, NULL))
 			return (free_coders(sim, i + 1, i), 1);
-		sim->coders[i].should_recheck = 0;
 		i++;
 	}
 	return (0);
 }
 
+static int	init_shared_resources(t_sim *sim, t_parameters *params)
+{
+	int	n;
+
+	n = params->nbr_coders;
+	if (pthread_mutex_init(&sim->start_mutex, NULL))
+		return (free_dongles(sim, n, n), free_coders(sim, n, n), 1);
+	if (pthread_mutex_init(&sim->stop_mutex, NULL))
+		return (free_dongles(sim, n, n), free_coders(sim, n, n), 2);
+	if (pthread_mutex_init(&sim->tickets_mutex, NULL))
+		return (free_dongles(sim, n, n), free_coders(sim, n, n), 3);
+	if (pthread_mutex_init(&sim->log_mutex, NULL))
+		return (free_dongles(sim, n, n), free_coders(sim, n, n), 4);
+	if (pthread_cond_init(&sim->start_cond, NULL))
+		return (free_dongles(sim, n, n), free_coders(sim, n, n), 5);
+	return (0);
+}
+
 int	init_sim(t_sim *sim, t_parameters *params)
 {
-	int	i;
+	int	n;
+	int	err;
 
-	i = 0;
-	sim->coders = malloc(sizeof(t_coder) * params->nbr_coders);
-	sim->dongles = malloc(sizeof(t_dongle) * params->nbr_coders);
-	if (sim->coders == NULL || sim->dongles == NULL)
+	n = params->nbr_coders;
+	sim->params = *params;
+	sim->coders = malloc(sizeof(t_coder) * n);
+	if (sim->coders == NULL)
 		return (1);
+	sim->dongles = malloc(sizeof(t_dongle) * n);
+	if (sim->dongles == NULL)
+		return (free_coders(sim, 0, 0), 1);
 	if (init_dongles(sim, params))
-		return (1);
-	
+		return (free_coders(sim, 0, 0), 1);
+	if (init_coders(sim, params))
+		return (free_dongles(sim, n, n), 1);
+	err = init_shared_resources(sim, params);
+	if (err)
+		return (destroy_mutexes(sim, err), 1);
+	sim->cnt_next_ticket = 0;
+	sim->start_flag = 0;
+	sim->stop_flag = 0;
+	return (0);
 }
