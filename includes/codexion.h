@@ -6,7 +6,7 @@
 /*   By: manferre <manferre@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/03 17:57:38 by manferre          #+#    #+#             */
-/*   Updated: 2026/12/07 12:12:26 by manferre         ###   ########.fr       */
+/*   Updated: 2026/12/07 13:47:03 by manferre         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -112,5 +112,8 @@ int			heap_init(t_pqueue *heap, int capacity, t_scheduler scheduler);
 void		heap_free(t_pqueue *heap);
 t_request	*heap_peek(t_pqueue *heap);
 int			heap_pop(t_pqueue *heap);
+// cleanup.c
+void		free_dongles(t_sim *sim, int nb_heaps, int nb_mutexes);
+void		free_coders(t_sim *sim, int nb_mutexes, int nb_conds);
 
 #endif
