@@ -6,7 +6,7 @@
 /*   By: manferre <manferre@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/03 17:57:38 by manferre          #+#    #+#             */
-/*   Updated: 2026/12/07 17:41:52 by manferre         ###   ########.fr       */
+/*   Updated: 2026/12/08 19:28:31 by manferre         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -127,5 +127,13 @@ void			wait_for_start(t_sim *sim);
 void			begin_sim(t_sim *sim);
 unsigned long	take_ticket(t_sim *sim);
 void			notify_coder(t_coder *coder);
+// coder_take.c
+int	wait_for_dongles(t_coder *coder);
+// coder_actions.c
+int	debug_and_refactor(t_coder *coder);
+int	do_compile(t_coder *coder);
+void	release_dongles(t_coder *coder);
+// coder.c
+void	*coder_routine(void *arg);
 
 #endif
