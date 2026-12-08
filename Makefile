@@ -1,6 +1,11 @@
 NAME = codexion
 
-SRCS = src/main.c src/errors.c src/parser.c
+SRCS = src/main.c src/errors.c src/parser.c \
+	   src/cleanup.c src/coder_actions.c \
+	   src/coder_take.c src/coder.c \
+	   src/heap_1.c src/heap_2.c \
+	   src/init.c src/log.c \
+	   src/sync.c src/time_utils.c
 
 OBJS = $(patsubst %.c, %.o,$(SRCS))
 

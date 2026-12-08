@@ -6,7 +6,7 @@
 /*   By: manferre <manferre@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/03 17:57:38 by manferre          #+#    #+#             */
-/*   Updated: 2026/12/08 19:28:31 by manferre         ###   ########.fr       */
+/*   Updated: 2026/12/08 19:43:27 by manferre         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -117,6 +117,7 @@ void			free_dongles(t_sim *sim, int nb_heaps, int nb_mutexes);
 void			free_coders(t_sim *sim, int nb_mutexes, int nb_conds);
 void			destroy_mutexes(t_sim *sim, int err);
 void			clean_shared_resources(t_sim *sim);
+void			clean_up(t_sim *sim);
 // init.c
 int				init_sim(t_sim *sim, t_parameters *params);
 // log.c
