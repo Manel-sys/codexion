@@ -6,7 +6,7 @@
 /*   By: manferre <manferre@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/07 10:44:03 by manferre          #+#    #+#             */
-/*   Updated: 2026/12/07 12:16:34 by manferre         ###   ########.fr       */
+/*   Updated: 2026/12/08 20:41:45 by manferre         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,11 +20,11 @@ static int	compare(t_scheduler scheduler, t_request *req1, t_request *req2)
 			return (1);
 		return (0);
 	}
-	if (req1->deadline < req2->deadline)
-		return (1);
-	else if (req1->deadline == req2->deadline && req1->ticket < req2->ticket)
-		return (1);
-	return (0);
+	if (req1->deadline != req2->deadline)
+		return (req1->deadline < req2->deadline);
+	if (req1->coder->id % 2 != req2->coder->id % 2)
+		return (req1->coder->id % 2 == 0);
+	return (req1->ticket < req2->ticket);
 }
 
 static void	swap(t_pqueue *heap, int i, int j)

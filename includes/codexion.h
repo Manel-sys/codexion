@@ -6,7 +6,7 @@
 /*   By: manferre <manferre@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/03 17:57:38 by manferre          #+#    #+#             */
-/*   Updated: 2026/12/08 19:43:27 by manferre         ###   ########.fr       */
+/*   Updated: 2026/12/08 20:46:01 by manferre         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -136,5 +136,7 @@ int	do_compile(t_coder *coder);
 void	release_dongles(t_coder *coder);
 // coder.c
 void	*coder_routine(void *arg);
+// monitor.c
+void	*monitor_routine(void *arg);
 
 #endif
