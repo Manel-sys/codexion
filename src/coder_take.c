@@ -6,7 +6,7 @@
 /*   By: manferre <manferre@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/08 17:04:14 by manferre          #+#    #+#             */
-/*   Updated: 2026/12/08 17:51:25 by manferre         ###   ########.fr       */
+/*   Updated: 2026/12/08 21:04:37 by manferre         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -59,7 +59,7 @@ static int	try_take(t_coder *coder, long *retry_at)
 	return (taken);
 }
 
-static void	ms_to_timespec(long ms, struct timespec *ts)
+void	ms_to_timespec(long ms, struct timespec *ts)
 {
 	ts->tv_sec = ms / 1000;
 	ts->tv_nsec = (ms % 1000) * 1000000;

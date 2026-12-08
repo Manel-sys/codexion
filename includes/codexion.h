@@ -6,7 +6,7 @@
 /*   By: manferre <manferre@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/03 17:57:38 by manferre          #+#    #+#             */
-/*   Updated: 2026/12/08 20:46:01 by manferre         ###   ########.fr       */
+/*   Updated: 2026/12/08 21:14:43 by manferre         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -101,7 +101,6 @@ int				parse(int argc, char **argv, t_parameters *params);
 long			get_curr_time(void);
 int				is_sim_stopped(t_sim *sim);
 long			get_elapsed_time(t_sim *sim);
-int				sim_sleep(t_sim *sim, long duration);
 void			set_stop(t_sim *sim);
 // heap_1.c
 void			sift_up(t_pqueue *heap, int i);
@@ -129,14 +128,15 @@ void			begin_sim(t_sim *sim);
 unsigned long	take_ticket(t_sim *sim);
 void			notify_coder(t_coder *coder);
 // coder_take.c
-int	wait_for_dongles(t_coder *coder);
+void			ms_to_timespec(long ms, struct timespec *ts);
+int				wait_for_dongles(t_coder *coder);
 // coder_actions.c
-int	debug_and_refactor(t_coder *coder);
-int	do_compile(t_coder *coder);
-void	release_dongles(t_coder *coder);
+int				debug_and_refactor(t_coder *coder);
+int				do_compile(t_coder *coder);
+void			release_dongles(t_coder *coder);
 // coder.c
-void	*coder_routine(void *arg);
+void			*coder_routine(void *arg);
 // monitor.c
-void	*monitor_routine(void *arg);
+void			*monitor_routine(void *arg);
 
 #endif

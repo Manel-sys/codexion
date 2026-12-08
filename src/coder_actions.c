@@ -6,19 +6,33 @@
 /*   By: manferre <manferre@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/08 17:53:37 by manferre          #+#    #+#             */
-/*   Updated: 2026/12/08 18:28:53 by manferre         ###   ########.fr       */
+/*   Updated: 2026/12/08 21:12:03 by manferre         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "codexion.h"
 
+static int	coder_sleep(t_coder *coder, long duration)
+{
+	struct timespec	ts;
+	long			end_time;
+
+	end_time = get_curr_time() + duration;
+	ms_to_timespec(end_time, &ts);
+	pthread_mutex_lock(&coder->mutex);
+	while (!is_sim_stopped(coder->sim) && get_curr_time() < end_time)
+		pthread_cond_timedwait(&coder->cond, &coder->mutex, &ts);
+	pthread_mutex_unlock(&coder->mutex);
+	return (is_sim_stopped(coder->sim));
+}
+
 int	debug_and_refactor(t_coder *coder)
 {
 	log_state(coder, "is debugging");
-	if (sim_sleep(coder->sim, coder->sim->params.time_to_debug))
+	if (coder_sleep(coder, coder->sim->params.time_to_debug))
 		return (1);
 	log_state(coder, "is refactoring");
-	if (sim_sleep(coder->sim, coder->sim->params.time_to_refactor))
+	if (coder_sleep(coder, coder->sim->params.time_to_refactor))
 		return (1);
 	return (0);
 }
@@ -31,7 +45,7 @@ int	do_compile(t_coder *coder)
 	log_state(coder, "has taken a dongle");
 	log_state(coder, "has taken a dongle");
 	log_state(coder, "is compiling");
-	if (sim_sleep(coder->sim, coder->sim->params.time_to_compile))
+	if (coder_sleep(coder, coder->sim->params.time_to_compile))
 		return (1);
 	pthread_mutex_lock(&coder->mutex);
 	coder->cnt_compiles++;

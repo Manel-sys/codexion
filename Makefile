@@ -5,7 +5,8 @@ SRCS = src/main.c src/errors.c src/parser.c \
 	   src/coder_take.c src/coder.c \
 	   src/heap_1.c src/heap_2.c \
 	   src/init.c src/log.c \
-	   src/sync.c src/time_utils.c
+	   src/sync.c src/time_utils.c \
+	   src/monitor.c src/threads.c
 
 OBJS = $(patsubst %.c, %.o,$(SRCS))
 
@@ -16,7 +17,7 @@ INC_DIR = includes
 CC = cc
 
 # The compiler flags to be used
-CFLAGS = -Wall -Wextra -Werror
+CFLAGS = -Wall -Wextra -Werror -pthread
 
 %.o: %.c
 	$(CC) $(CFLAGS) -I $(INC_DIR) -c $< -o  $@
