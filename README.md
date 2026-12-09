@@ -486,11 +486,3 @@ An AI assistant (Claude) was used throughout the project as a tutor and reviewer
 - **Testing:** the AI ran the program on many parameter sets, under valgrind and
   helgrind. It found the EDF starvation problem with equal deadlines and suggested the
   parity tie-breaker, and it derived the feasibility rule given above.
-- **FIFO start order:** testing the evaluation case
-  `./codexion 5 3000 200 200 200 10 400 fifo`, the AI found that it sometimes burned out
-  because the first tickets formed a chain, and suggested the fixed first tickets (even
-  coders first). I reviewed the change, integrated it and checked the results.
-- **Log grouping:** checking the evaluation rule that each `is compiling` line must be
-  immediately preceded by two `has taken a dongle` lines for the same coder, I found
-  groups split by other coders' lines. With the AI, I added `log_compile`, which prints
-  the three lines under a single lock, and verified the rule on repeated runs.
