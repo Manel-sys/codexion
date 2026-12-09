@@ -200,7 +200,8 @@ Every pair of mutexes that can be held together is always locked in the same ord
 no cycle of threads waiting on mutexes can form:
 
 - two dongle mutexes: always the **lower-index** dongle first (`low`, then `high`),
-  including for the last coder, whose right dongle is dongle 0;
+  including for the last coder, whose right dongle is dongle 0.
+  For every coder except the last, the lower-index dongle is the left one. For the last coder, the left dongle is N−1 and the right dongle is 0, so it locks dongle 0 first, against its left-to-right order. If every coder locked its left dongle first, all of them could lock one mutex at the same moment and wait for the next one around the table: a circular wait. Locking in increasing index order means the last coder competes with coder 1 for dongle 0 first. The loser waits without holding anything, so no cycle can form;
 - a **dongle mutex and a coder mutex are never held at the same time** (for example,
   `release_dongles` unlocks both dongles **before** notifying the neighbours);
 - `log_mutex` before `stop_mutex`, and a coder's mutex before `stop_mutex`, never the
