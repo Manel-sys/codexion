@@ -6,7 +6,7 @@
 /*   By: manferre <manferre@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/08 17:53:37 by manferre          #+#    #+#             */
-/*   Updated: 2026/12/08 21:12:03 by manferre         ###   ########.fr       */
+/*   Updated: 2026/12/09 21:02:26 by manferre         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -42,9 +42,7 @@ int	do_compile(t_coder *coder)
 	pthread_mutex_lock(&coder->mutex);
 	coder->last_compile = get_curr_time();
 	pthread_mutex_unlock(&coder->mutex);
-	log_state(coder, "has taken a dongle");
-	log_state(coder, "has taken a dongle");
-	log_state(coder, "is compiling");
+	log_compile(coder);
 	if (coder_sleep(coder, coder->sim->params.time_to_compile))
 		return (1);
 	pthread_mutex_lock(&coder->mutex);

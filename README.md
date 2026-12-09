@@ -111,9 +111,9 @@ With `N` coders, `C` = compile, `D` = debug, `R` = refactor, `K` = cooldown and
 Neighbours cannot compile together, so the table works in rounds of `C + K`: two rounds
 for everyone to get a turn with an even number of coders, three with an odd number. These
 are the limits for a scheduler that hands out dongles as soon as they are available, like
-this one. Leave about 10 ms of margin for OS scheduling. Under **EDF** the program never lets a coder
-burn out when these conditions hold. Under **FIFO** a coder can still burn out on
-feasible parameters, because FIFO serves requests in arrival order whatever the
+this one. Leave about 10 ms of margin for OS scheduling. Under **EDF** the program never
+lets a coder burn out when these conditions hold. Under **FIFO** a coder can still burn
+out on feasible parameters, because FIFO serves requests in arrival order whatever the
 deadlines.
 
 ### Checking memory and threads
@@ -142,7 +142,7 @@ That is a known false positive of the tool, not a problem in this code.
 | `coder_actions.c` | compiling, releasing the dongles, debugging and refactoring |
 | `monitor.c` | burnout detection and the "everyone is done" check |
 | `sync.c` | start gate, tickets, coder notifications |
-| `log.c` | serialized logging |
+| `log.c` | serialized logging: single state lines, the grouped "take and compile" lines, and the burnout line |
 | `time_utils.c` | time functions and the stop flag |
 
 ### Requests, tickets and the scheduler
@@ -297,14 +297,33 @@ compiling starts, before the `is compiling` line is printed.
 
 ### Log serialization
 
-Every message goes through `log_state`, which locks `log_mutex`, checks the stop flag,
-reads the timestamp, prints one complete line and unlocks. As a result:
+All output goes through three functions in `log.c`, and each one prints while holding
+`log_mutex`:
+
+- `log_state` prints a single state line (`is debugging`, `is refactoring`, and the one
+  `has taken a dongle` of a single coder). It locks `log_mutex`, checks the stop flag,
+  reads the timestamp, prints the line and unlocks.
+- `log_compile` prints the two `has taken a dongle` lines **and** the `is compiling` line
+  **together**, under a **single** lock of `log_mutex`, with one stop check and one
+  timestamp.
+- `log_burnout` sets the stop flag and prints the `burned out` line.
+
+With three separate calls, another coder could print between them, so a coder's
+`is compiling` line could end up preceded by another coder's `has taken a dongle` lines
+(for example `4 taken, 4 taken, 2 taken, 2 taken, 2 compiling, 4 compiling`). Printing
+the group under one lock prevents that. As a result:
 
 - two messages can never be mixed on one line;
+- every `is compiling` line is **immediately preceded by exactly two `has taken a dongle`
+  lines for the same coder**, with nothing from another coder in between. Checked on
+  `./codexion 5 2000 200 200 200 7 0 edf`: with separate calls, groups were split in
+  2 runs out of 3; with `log_compile`, in 0 runs out of 5;
+- the group is printed completely or not at all: a lone `has taken a dongle` can never
+  appear just before `burned out`;
 - timestamps never go backwards, because the time is read while holding the lock;
 - **nothing is printed after `burned out`**: `log_burnout` sets the stop flag **and**
-  prints the burnout line while holding `log_mutex`, and every later `log_state` call
-  sees the stop flag and prints nothing.
+  prints the burnout line while holding `log_mutex`, and every later `log_state` or
+  `log_compile` call sees the stop flag and prints nothing.
 
 `log_burnout` also prints nothing if the simulation has already stopped (for example
 because every coder finished), so it can never print a late burnout.
@@ -358,7 +377,7 @@ to `t_sim`.
 | `start_mutex` | `start_flag` | main, every coder and the monitor at the start gate |
 | `stop_mutex` | `stop_flag` | the monitor and main (write), every thread (read) |
 | `tickets_mutex` | the global ticket counter | every coder when making a request |
-| `log_mutex` | standard output, and "check stop then print" | every coder and the monitor |
+| `log_mutex` | standard output, and "check stop then print" (one line, or the whole take-and-compile group) | every coder and the monitor |
 
 A dongle mutex is only held for the short time needed to read or change that dongle's
 state, not for the whole compile. Owning a dongle is represented by the `held` flag. This
@@ -405,6 +424,9 @@ leaves at once.
 - **A message printed after a burnout.** The stop flag is set and the burnout line is
   printed under `log_mutex`, and every other message checks the flag under that same
   mutex.
+- **Another coder's lines inside a take-and-compile group.** `log_compile` prints the two
+  `has taken a dongle` lines and `is compiling` under one lock, so no other line can be
+  printed between them.
 
 ### Communication between coders and the monitor
 
@@ -421,8 +443,10 @@ protected variables:
 ## Technical choices
 
 - **Taking both dongles at once.** This is why each coder's two `has taken a dongle`
-  lines have the same timestamp, unlike the subject's example, where they are a few
-  milliseconds apart. It is a deliberate choice that removes hold-and-wait.
+  lines and its `is compiling` line have the same timestamp and are printed together by
+  `log_compile`, unlike the subject's example, where the two takes are a few milliseconds
+  apart. It is a deliberate choice that removes hold-and-wait: the coder really does take
+  both dongles and start compiling in one step.
 - **A compile is counted when it finishes.** `cnt_compiles` is increased after the full
   `time_to_compile`, so the simulation stops once the last coder *finishes* its last
   required compile.
@@ -466,3 +490,7 @@ An AI assistant (Claude) was used throughout the project as a tutor and reviewer
   `./codexion 5 3000 200 200 200 10 400 fifo`, the AI found that it sometimes burned out
   because the first tickets formed a chain, and suggested the fixed first tickets (even
   coders first). I reviewed the change, integrated it and checked the results.
+- **Log grouping:** checking the evaluation rule that each `is compiling` line must be
+  immediately preceded by two `has taken a dongle` lines for the same coder, I found
+  groups split by other coders' lines. With the AI, I added `log_compile`, which prints
+  the three lines under a single lock, and verified the rule on repeated runs.

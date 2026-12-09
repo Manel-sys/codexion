@@ -6,7 +6,7 @@
 /*   By: manferre <manferre@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/07 16:42:54 by manferre          #+#    #+#             */
-/*   Updated: 2026/12/07 17:42:22 by manferre         ###   ########.fr       */
+/*   Updated: 2026/12/09 21:04:05 by manferre         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -41,4 +41,23 @@ void	log_burnout(t_sim *sim, t_coder *coder)
 	elapsed = get_elapsed_time(sim);
 	printf("%ld %d burned out\n", elapsed, coder->id);
 	pthread_mutex_unlock(&sim->log_mutex);
+}
+
+void	log_compile(t_coder *coder)
+{
+	long	elapsed;
+	int		id;
+
+	pthread_mutex_lock(&coder->sim->log_mutex);
+	if (is_sim_stopped(coder->sim))
+	{
+		pthread_mutex_unlock(&coder->sim->log_mutex);
+		return ;
+	}
+	elapsed = get_elapsed_time(coder->sim);
+	id = coder->id;
+	printf("%ld %d has taken a dongle\n", elapsed, id);
+	printf("%ld %d has taken a dongle\n", elapsed, id);
+	printf("%ld %d is compiling\n", elapsed, id);
+	pthread_mutex_unlock(&coder->sim->log_mutex);
 }
