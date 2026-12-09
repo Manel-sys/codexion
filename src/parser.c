@@ -6,7 +6,7 @@
 /*   By: manferre <manferre@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/04 15:20:06 by manferre          #+#    #+#             */
-/*   Updated: 2026/12/09 19:19:47 by manferre         ###   ########.fr       */
+/*   Updated: 2026/12/09 19:42:13 by manferre         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -101,7 +101,7 @@ static int	parse_final_args(char **argv, t_parameters *params)
 	if (!(is_int(argv[7])) || atoi(argv[7]) < 0)
 		return (fprintf(stderr, "%s", msg_2), 2);
 	params->dongle_cooldown = atoi(argv[7]);
-	if (strcmp(argv[8], "lifo") && strcmp(argv[8], "edf"))
+	if (strcmp(argv[8], "fifo") && strcmp(argv[8], "edf"))
 		return (fprintf(stderr, "%s", msg_3), 3);
 	if (!(strcmp(argv[8], "fifo")))
 		params->scheduler = FIFO;
