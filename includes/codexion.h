@@ -6,7 +6,7 @@
 /*   By: manferre <manferre@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/03 17:57:38 by manferre          #+#    #+#             */
-/*   Updated: 2026/12/08 21:14:43 by manferre         ###   ########.fr       */
+/*   Updated: 2026/12/09 16:00:00 by manferre         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -99,6 +99,7 @@ void			ft_usage_error(const char *msg);
 int				parse(int argc, char **argv, t_parameters *params);
 // time_utils.c
 long			get_curr_time(void);
+void			ms_to_timespec(long ms, struct timespec *ts);
 int				is_sim_stopped(t_sim *sim);
 long			get_elapsed_time(t_sim *sim);
 void			set_stop(t_sim *sim);
@@ -128,7 +129,6 @@ void			begin_sim(t_sim *sim);
 unsigned long	take_ticket(t_sim *sim);
 void			notify_coder(t_coder *coder);
 // coder_take.c
-void			ms_to_timespec(long ms, struct timespec *ts);
 int				wait_for_dongles(t_coder *coder);
 // coder_actions.c
 int				debug_and_refactor(t_coder *coder);
@@ -138,5 +138,8 @@ void			release_dongles(t_coder *coder);
 void			*coder_routine(void *arg);
 // monitor.c
 void			*monitor_routine(void *arg);
+// threads.c
+int				start_threads(t_sim *sim);
+void			join_threads(t_sim *sim);
 
 #endif

@@ -6,7 +6,7 @@
 /*   By: manferre <manferre@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/07 10:14:45 by manferre          #+#    #+#             */
-/*   Updated: 2026/12/08 21:14:28 by manferre         ###   ########.fr       */
+/*   Updated: 2026/12/09 15:45:23 by manferre         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -20,6 +20,12 @@ long	get_curr_time(void)
 	gettimeofday(&curr, NULL);
 	result = (long)curr.tv_sec * 1000 + curr.tv_usec / 1000;
 	return (result);
+}
+
+void	ms_to_timespec(long ms, struct timespec *ts)
+{
+	ts->tv_sec = ms / 1000;
+	ts->tv_nsec = (ms % 1000) * 1000000;
 }
 
 int	is_sim_stopped(t_sim *sim)
