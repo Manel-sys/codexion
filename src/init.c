@@ -6,7 +6,7 @@
 /*   By: manferre <manferre@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/07 12:20:15 by manferre          #+#    #+#             */
-/*   Updated: 2026/12/07 16:36:49 by manferre         ###   ########.fr       */
+/*   Updated: 2026/12/09 19:59:40 by manferre         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -104,7 +104,7 @@ int	init_sim(t_sim *sim, t_parameters *params)
 	err = init_shared_resources(sim, params);
 	if (err)
 		return (destroy_mutexes(sim, err), 1);
-	sim->cnt_next_ticket = 0;
+	sim->cnt_next_ticket = n;
 	sim->start_flag = 0;
 	sim->stop_flag = 0;
 	return (0);

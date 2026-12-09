@@ -6,21 +6,33 @@
 /*   By: manferre <manferre@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/07 17:40:17 by manferre          #+#    #+#             */
-/*   Updated: 2026/12/08 19:26:48 by manferre         ###   ########.fr       */
+/*   Updated: 2026/12/09 19:59:07 by manferre         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
 #include "codexion.h"
 
+static unsigned	long	first_ticket(t_coder *coder)
+{
+	if (coder->id % 2 == 0)
+		return (coder->id / 2 - 1);
+	return (coder->sim->params.nbr_coders / 2 + (coder->id - 1) / 2);
+}
+
 static void	submit_request(t_coder *coder)
 {
 	t_request	req;
+	int			first;
 
 	req.coder = coder;
 	pthread_mutex_lock(&coder->mutex);
 	req.deadline = coder->last_compile + coder->sim->params.time_to_burnout;
+	first = (coder->cnt_compiles == 0);
 	pthread_mutex_unlock(&coder->mutex);
-	req.ticket = take_ticket(coder->sim);
+	if (first)
+		req.ticket = first_ticket(coder);
+	else
+		req.ticket = take_ticket(coder->sim);
 	pthread_mutex_lock(&coder->low->mutex);
 	pthread_mutex_lock(&coder->high->mutex);
 	heap_push(&coder->low->heap, &req);

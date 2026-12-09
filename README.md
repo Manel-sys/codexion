@@ -109,8 +109,9 @@ With `N` coders, `C` = compile, `D` = debug, `R` = refactor, `K` = cooldown and
 | odd | `max(C + D + R, 3 × (C + K))` |
 
 Neighbours cannot compile together, so the table works in rounds of `C + K`: two rounds
-for everyone to get a turn with an even number of coders, three with an odd number. Leave
-about 10 ms of margin for OS scheduling. Under **EDF** the program never lets a coder
+for everyone to get a turn with an even number of coders, three with an odd number. These
+are the limits for a scheduler that hands out dongles as soon as they are available, like
+this one. Leave about 10 ms of margin for OS scheduling. Under **EDF** the program never lets a coder
 burn out when these conditions hold. Under **FIFO** a coder can still burn out on
 feasible parameters, because FIFO serves requests in arrival order whatever the
 deadlines.
@@ -150,8 +151,9 @@ When a coder wants to compile, it builds **one request** containing:
 
 - a pointer to the coder,
 - its **deadline**: `last_compile_start + time_to_burnout`,
-- a **ticket**: a number from a global counter, so each request gets a unique number in
-  arrival order.
+- a **ticket**: a unique number giving the arrival order. A coder's **first** request
+  uses a fixed ticket (see *Ordering the first requests* below). Every later request
+  takes the next number from a global counter.
 
 The same request is inserted into the heaps of **both** of the coder's dongles, while
 both dongle mutexes are held, so it appears in both queues at once. Each heap orders its
@@ -171,6 +173,43 @@ the tickets are unique.
 
 All of the scheduling policy is in that single comparison function. Switching FIFO for
 another policy (for example LIFO) only means changing the comparison and the parser.
+
+### Ordering the first requests
+
+All the coders leave the start gate at the same moment, so their first requests arrive
+together. If those first tickets were handed out in whatever order the threads happened
+to run, they would often **increase around the table** (coder 1, then 2, then 3...). Under
+FIFO, each coder would then be behind one of its neighbours, who is itself waiting behind
+the next one: a chain in which **only one coder compiles per round**. Because a coder that
+has just compiled goes to the back of the line, the chain renews itself every round. With
+`./codexion 5 3000 200 200 200 10 400 fifo`, a coder could be skipped four rounds in a
+row (5 × 600 ms = 3000 ms) and burn out, even though these parameters are generous.
+
+To prevent this, each coder's **first** request uses a **fixed ticket**, with
+even-numbered coders first, then odd-numbered coders:
+
+| Coders | First tickets of coders 1, 2, 3, 4, 5, ... |
+|---|---|
+| 4 | 2, **0**, 3, **1** |
+| 5 | 2, **0**, 3, **1**, 4 |
+| 200 | 100, **0**, 101, **1**, 102, **2**, ... |
+
+- The first tickets are exactly `0` to `number_of_coders - 1`, each used once. The global
+  ticket counter starts at `number_of_coders`, so no ticket is ever given twice.
+- In `submit_request`, a coder knows its request is the first one when its compile count
+  is still 0. It reads that count under its own mutex, together with `last_compile`,
+  before taking any dongle mutex, so no new locking is needed.
+- Every even coder is then first in line on both of its dongles (both neighbours are odd,
+  with larger tickets), so all even coders compile first and odd coders next. The table
+  starts in the same two-group pattern as EDF with the parity tie-breaker, and no chain
+  forms.
+- This is still FIFO: requests that arrive together are simply ordered by a fixed rule
+  instead of by thread scheduling. Every later request uses the counter, in strict
+  arrival order.
+
+One limit remains: a coder that reaches its dongles before its neighbours have joined the
+queues can take them straight away, because nobody is in line yet. That is still "first
+come, first served", and it did not cause a burnout in any test.
 
 ## Blocking cases handled
 
@@ -200,8 +239,14 @@ Every pair of mutexes that can be held together is always locked in the same ord
 no cycle of threads waiting on mutexes can form:
 
 - two dongle mutexes: always the **lower-index** dongle first (`low`, then `high`),
-  including for the last coder, whose right dongle is dongle 0.
-  For every coder except the last, the lower-index dongle is the left one. For the last coder, the left dongle is N−1 and the right dongle is 0, so it locks dongle 0 first, against its left-to-right order. If every coder locked its left dongle first, all of them could lock one mutex at the same moment and wait for the next one around the table: a circular wait. Locking in increasing index order means the last coder competes with coder 1 for dongle 0 first. The loser waits without holding anything, so no cycle can form;
+  including for the last coder, whose right dongle is dongle 0. For every coder except
+  the last, the lower-index dongle is the left one. For the last coder, the left dongle
+  is N−1 and the right dongle is 0, so it locks dongle 0 first, against its
+  left-to-right order. If every coder locked its left dongle first, all of them could
+  lock one mutex at the same moment and wait for the next one around the table: a
+  circular wait. Locking in increasing index order means the last coder competes with
+  coder 1 for dongle 0 first. The loser waits without holding anything, so no cycle can
+  form;
 - a **dongle mutex and a coder mutex are never held at the same time** (for example,
   `release_dongles` unlocks both dongles **before** notifying the neighbours);
 - `log_mutex` before `stop_mutex`, and a coder's mutex before `stop_mutex`, never the
@@ -217,12 +262,19 @@ no cycle of threads waiting on mutexes can form:
 - **Every new request gets a new ticket and a new deadline.** A coder who has just
   compiled goes behind a neighbour who has been waiting, under FIFO (later ticket) and
   under EDF (later deadline).
+- The **fixed first tickets** (even coders first) stop FIFO from starting in a chain
+  where only one coder compiles per round (see *Ordering the first requests*).
 
 Tested under EDF on feasible parameters (4, 5, 20, 50, 100, 199 and 200 coders, including
-values a few milliseconds above the feasibility limit): no burnout. FIFO does not
-guarantee liveness: following arrival order strictly can make a coder wait behind a
-neighbour who is itself waiting (head-of-line blocking), and FIFO ignores deadlines. The
-subject only requires liveness under EDF.
+values a few milliseconds above the feasibility limit): no burnout. With the fixed first
+tickets, `./codexion 5 3000 200 200 200 10 400 fifo` completed without a burnout in 20
+runs out of 20 (it burned out in 2 runs out of 15 before), and
+`./codexion 4 410 200 100 100 10 0 fifo` in 5 out of 5 (2 burnouts out of 5 before).
+
+FIFO still does not guarantee liveness in every case: it serves requests in arrival order
+whatever the deadlines, so a coder close to its deadline waits behind a neighbour with an
+older ticket, and a waiting coder can still be held up by a neighbour who is itself
+waiting (head-of-line blocking). The subject only requires liveness under EDF.
 
 ### Cooldown handling
 
@@ -410,3 +462,7 @@ An AI assistant (Claude) was used throughout the project as a tutor and reviewer
 - **Testing:** the AI ran the program on many parameter sets, under valgrind and
   helgrind. It found the EDF starvation problem with equal deadlines and suggested the
   parity tie-breaker, and it derived the feasibility rule given above.
+- **FIFO start order:** testing the evaluation case
+  `./codexion 5 3000 200 200 200 10 400 fifo`, the AI found that it sometimes burned out
+  because the first tickets formed a chain, and suggested the fixed first tickets (even
+  coders first). I reviewed the change, integrated it and checked the results.
