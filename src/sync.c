@@ -6,7 +6,7 @@
 /*   By: manferre <manferre@student.42.fr>          +#+  +:+       +#+        */
 /*                                                +#+#+#+#+#+   +#+           */
 /*   Created: 2026/12/07 17:04:01 by manferre          #+#    #+#             */
-/*   Updated: 2026/12/07 17:32:19 by manferre         ###   ########.fr       */
+/*   Updated: 2026/12/10 15:20:19 by manferre         ###   ########.fr       */
 /*                                                                            */
 /* ************************************************************************** */
 
@@ -33,6 +33,7 @@ void	begin_sim(t_sim *sim)
 		pthread_mutex_unlock(&sim->coders[i].mutex);
 		i++;
 	}
+	submit_first_requests(sim);
 	pthread_mutex_lock(&sim->start_mutex);
 	sim->start_flag = 1;
 	pthread_cond_broadcast(&sim->start_cond);

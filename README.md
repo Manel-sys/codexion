@@ -132,16 +132,16 @@ That is a known false positive of the tool, not a problem in this code.
 
 | File | Role |
 |---|---|
-| `main.c` | parse → init → start threads → open the start gate → join → clean up |
+| `main.c` | parse → init → start threads → queue the first requests and open the start gate → join → clean up |
 | `parser.c`, `errors.c` | argument validation and error messages |
 | `init.c`, `cleanup.c` | allocation and initialisation of coders, dongles, mutexes and condition variables, and their release (including after a partial failure) |
 | `threads.c` | creation of the coder and monitor threads, joining, and cleanup if a `pthread_create` fails |
 | `heap_1.c`, `heap_2.c` | the binary heap (priority queue) and the scheduling comparison |
-| `coder.c` | the coder routine and request submission |
+| `coder.c` | the coder routine, request submission, and the first requests pushed by `main` before the start |
 | `coder_take.c` | waiting for and taking both dongles |
 | `coder_actions.c` | compiling, releasing the dongles, debugging and refactoring |
 | `monitor.c` | burnout detection and the "everyone is done" check |
-| `sync.c` | start gate, tickets, coder notifications |
+| `sync.c` | start gate (including pushing the first requests before opening it), tickets, coder notifications |
 | `log.c` | serialized logging: single state lines, the grouped "take and compile" lines, and the burnout line |
 | `time_utils.c` | time functions and the stop flag |
 
@@ -152,8 +152,9 @@ When a coder wants to compile, it builds **one request** containing:
 - a pointer to the coder,
 - its **deadline**: `last_compile_start + time_to_burnout`,
 - a **ticket**: a unique number giving the arrival order. A coder's **first** request
-  uses a fixed ticket (see *Ordering the first requests* below). Every later request
-  takes the next number from a global counter.
+  is built and queued by the main thread with a fixed ticket (see *Ordering the first
+  requests* below). Every later request is made by the coder itself at the end of its
+  cycle and takes the next number from a global counter.
 
 The same request is inserted into the heaps of **both** of the coder's dongles, while
 both dongle mutexes are held, so it appears in both queues at once. Each heap orders its
@@ -196,20 +197,42 @@ even-numbered coders first, then odd-numbered coders:
 
 - The first tickets are exactly `0` to `number_of_coders - 1`, each used once. The global
   ticket counter starts at `number_of_coders`, so no ticket is ever given twice.
-- In `submit_request`, a coder knows its request is the first one when its compile count
-  is still 0. It reads that count under its own mutex, together with `last_compile`,
-  before taking any dongle mutex, so no new locking is needed.
-- Every even coder is then first in line on both of its dongles (both neighbours are odd,
-  with larger tickets), so all even coders compile first and odd coders next. The table
-  starts in the same two-group pattern as EDF with the parity tie-breaker, and no chain
-  forms.
+- **The main thread queues every first request before the start.** In `begin_sim`, after
+  setting the start time and every coder's `last_compile`, and **before** opening the
+  start gate, `submit_first_requests` builds each coder's first request (deadline
+  `start_time + time_to_burnout`, its fixed ticket) and pushes it into the heaps of both
+  of the coder's dongles. All coder threads are still asleep at the gate, so every queue
+  is complete before any coder can try to take a dongle.
+- Each coder then goes straight to waiting for its dongles, and submits its next request
+  at the **end** of each cycle, after refactoring.
+- Every even coder is first in line on both of its dongles (both neighbours are odd, with
+  larger tickets), so all even coders compile first and odd coders next. The table starts
+  in the same two-group pattern as EDF with the parity tie-breaker, and no chain forms.
+  Tested with 5 coders, 30 runs per scheduler: the first round was coders 2 and 4 in
+  every run, under FIFO and under EDF.
 - This is still FIFO: requests that arrive together are simply ordered by a fixed rule
   instead of by thread scheduling. Every later request uses the counter, in strict
   arrival order.
 
-One limit remains: a coder that reaches its dongles before its neighbours have joined the
-queues can take them straight away, because nobody is in line yet. That is still "first
-come, first served", and it did not cause a burnout in any test.
+**Why the main thread queues them.** If each coder submitted its own first request after
+leaving the gate, a coder whose thread happened to run first could find nobody else in
+its dongles' queues yet and take them straight away, before its neighbours had queued.
+The start would then depend on thread scheduling again. Queuing every first request
+before the gate opens removes that possibility.
+
+**Locking.** `begin_sim` first sets each `last_compile` under that coder's mutex and
+unlocks it, then pushes the requests under the two dongle mutexes (lower index first).
+A coder mutex and a dongle mutex are never held at the same time. Building the request
+needs no coder mutex: the deadline uses `start_time` directly, and the ticket only depends
+on the coder's ID. With a single coder, no request is pushed (`low == high`, and the
+single coder never uses the queues).
+
+**After the start.** A coder only competes for a dongle once it has submitted a request.
+A neighbour that is still debugging or refactoring is not asking for anything, so a
+waiting coder can take a shared dongle without competing with it. When a cooldown ends in
+the same millisecond as a neighbour finishes refactoring, which coder gets there first
+depends on thread scheduling. On feasible parameters this can change the order of the
+rotation, but not whether anyone burns out.
 
 ## Blocking cases handled
 
@@ -262,8 +285,9 @@ no cycle of threads waiting on mutexes can form:
 - **Every new request gets a new ticket and a new deadline.** A coder who has just
   compiled goes behind a neighbour who has been waiting, under FIFO (later ticket) and
   under EDF (later deadline).
-- The **fixed first tickets** (even coders first) stop FIFO from starting in a chain
-  where only one coder compiles per round (see *Ordering the first requests*).
+- The **fixed first tickets** (even coders first), queued by the main thread before the
+  start gate opens, stop FIFO from starting in a chain where only one coder compiles per
+  round, and make the start the same in every run (see *Ordering the first requests*).
 
 Tested under EDF on feasible parameters (4, 5, 20, 50, 100, 199 and 200 coders, including
 values a few milliseconds above the feasibility limit): no burnout. With the fixed first
@@ -339,8 +363,8 @@ coder falls asleep.
 
 ### Single coder
 
-With one coder there is a single dongle, and `low == high`. The coder takes it, prints
-`has taken a dongle` once, and waits on its condition variable until the monitor declares
+With one coder there is a single dongle, and `low == high`. No first request is queued
+for it. The coder takes the dongle, prints `has taken a dongle` once, and waits on its condition variable until the monitor declares
 the burnout at `time_to_burnout` and wakes it so it can exit.
 
 ### Clean shutdown and error handling
@@ -349,7 +373,9 @@ the burnout at `time_to_burnout` and wakes it so it can exit.
   loop checks the stop flag, so every thread exits and `pthread_join` returns.
 - If a `pthread_create` fails, `main` sets the stop flag, opens the start gate so the
   coders already created can leave it and exit immediately, joins **only** the threads
-  that exist, frees everything and exits with status 1.
+  that exist, frees everything and exits with status 1. Opening the gate also queues the
+  first requests, which is harmless: no coder uses them, and the heaps are freed with
+  everything else.
 - If an initialisation step fails (`malloc`, `pthread_mutex_init`, `pthread_cond_init`),
   only what was already created is destroyed and freed, using counts of how far
   initialisation got.
@@ -363,7 +389,8 @@ the burnout at `time_to_burnout` and wakes it so it can exit.
 - **One thread per coder** (`coder_routine`), which receives a pointer to its own
   `t_coder`.
 - **One monitor thread** (`monitor_routine`), which receives the shared `t_sim`.
-- The **main thread** creates them, opens the start gate and joins them all.
+- The **main thread** creates them, queues the first requests, opens the start gate and
+  joins them all.
 
 There are no global variables: every thread reaches the shared state through its pointer
 to `t_sim`.
@@ -403,8 +430,9 @@ leaves at once.
 ### Custom events
 
 - **Start gate** (`start_mutex` + `start_cond` + `start_flag`): every thread waits until
-  main has created all threads and set the start time, so everyone starts at the same
-  moment with valid timestamps.
+  main has created all threads, set the start time and queued every coder's first
+  request, so everyone starts at the same moment, with valid timestamps and complete
+  queues.
 - **Coder notification** (`notify_coder`: coder mutex + `should_recheck` + coder
   condition variable): a "something changed, check again" event that cannot be lost, even
   if it arrives before the coder starts waiting.
