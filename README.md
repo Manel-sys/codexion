@@ -507,7 +507,7 @@ An AI assistant (Claude) was used throughout the project as a tutor and reviewer
   variables and lost wakeups work.
 - **Explanations of C and pthreads concepts:** `pthread_cond_wait` versus `pthread_cond_timedwait`,
   `struct timespec`, `pthread_mutex_t` and `pthread_cond_t`.
-- **Code review:** most of the code was written by me and reviewed by the AI, which
+- **Code review:** The code was written by me and reviewed by the AI, which
   pointed out bugs (for example an inverted condition, a mutex left locked on an early
   return, an uninitialised pointer, wrong overflow checks in the parser) and Norm errors,
   which I then fixed.
